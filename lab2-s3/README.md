@@ -4,6 +4,39 @@
 
 **S3 Gallery** — веб-приложение для работы с бакетами и объектами по протоколу S3. Его можно подключить к облачному хранилищу или проверить локально с SeaweedFS.
 
+## 1. Локальный запуск с Docker
+
+1. Запустите Docker Desktop. Для этого сценария нужен Docker Compose 2.24 или новее. Локальный SeaweedFS запускается вместе с приложением. Файл `.env` и облачные ключи не требуются.
+2. Откройте PowerShell и скачайте репозиторий. Если репозиторий уже скачан, сразу перейдите в его папку `lab2-s3`.
+
+   ```powershell
+   git clone https://github.com/ZValeri1/Cloud.git
+   cd Cloud/lab2-s3
+   ```
+
+3. Из папки `lab2-s3` соберите и запустите оба контейнера.
+
+   ```powershell
+   docker compose -p lab2-s3-local -f docker-compose.yaml -f compose.local.yaml up -d --build --wait
+   ```
+
+4. Откройте [S3 Gallery](http://localhost:8000/). Создайте тестовый бакет, загрузите файл и откройте его из списка объектов. Для проверки через HTTP выполните команды ниже. `/health` вернёт статус `UP`, а `/api/buckets` покажет список бакетов. На новом стенде он пуст.
+
+   ```powershell
+   curl.exe -fsS http://localhost:8000/health
+   curl.exe -fsS http://localhost:8000/api/buckets
+   ```
+
+5. Чтобы остановить стенд, выполните команду ниже. Бакеты и объекты сохранятся в томе `s3-data` и будут доступны после следующего запуска.
+
+   ```powershell
+   docker compose -p lab2-s3-local -f docker-compose.yaml -f compose.local.yaml down
+   ```
+
+Если порты заняты, перед запуском можно задать `$env:APP_PORT = '18000'` и `$env:S3_LOCAL_PORT = '19001'` в PowerShell. В таком случае веб-интерфейс и HTTP-проверки будут доступны на порту 18000. Для запуска с реальным облачным хранилищем используйте разделы 2 и 3.
+
+## Возможности приложения
+
 | Требование задания | Как реализовано |
 |---|---|
 | Создавать бакеты | форма «Создать бакет» на главной, `POST /api/buckets` |
@@ -43,20 +76,6 @@ lab2-s3/
 ├── docker-compose.yaml      запуск приложения с облачным хранилищем
 └── compose.local.yaml       локальное хранилище SeaweedFS для проверки
 ```
-
-## 1. Быстрая проверка с локальным S3
-
-В PowerShell из папки проекта запустите приложение и SeaweedFS. Для этого сценария файл `.env` не требуется.
-
-```powershell
-docker compose -p lab2-s3-local -f docker-compose.yaml -f compose.local.yaml up -d --build --wait
-Invoke-RestMethod http://localhost:8000/health
-Invoke-RestMethod http://localhost:8000/api/buckets
-```
-
-Откройте [S3 Gallery](http://localhost:8000/) и пройдите сценарий из раздела 4. Здесь Flask подключается к `http://s3:8333` в сети Docker, а временные ссылки для браузера подписываются с адресом `http://localhost:19000`. Если нужны другие порты, задайте `APP_PORT` и `S3_LOCAL_PORT` перед запуском. Docker Compose версии 2.24 или новее поддерживает необязательный файл `.env`. [Режим mini в SeaweedFS](https://github.com/seaweedfs/seaweedfs#quick-start)
-
-Для остановки используйте `docker compose -p lab2-s3-local -f docker-compose.yaml -f compose.local.yaml down`. Данные сохраняются в томе `s3-data`.
 
 ## 2. Создание ресурса в облаке
 
@@ -141,6 +160,7 @@ Invoke-RestMethod http://localhost:8000/api/buckets
 
 ## 5. Как это работает
 
+- **Локальный S3.** Flask обращается к SeaweedFS по адресу `http://s3:8333` внутри сети Docker. Временные ссылки для браузера по умолчанию используют `http://localhost:19000`. [Режим mini в SeaweedFS](https://github.com/seaweedfs/seaweedfs#quick-start)
 - **Бакет** — контейнер верхнего уровня; имя уникально для всех пользователей хранилища.
 - **Объект** — данные + метаданные, адресуются **ключом** (`trip/sunset.png`). По сути S3 —
   key-value хранилище: `PUT key` сохраняет значение, `GET key` возвращает его, `DELETE key` удаляет.
