@@ -1,0 +1,12 @@
+name: lab2-s3
+
+services:
+  web:
+    build: .
+    image: lab2-s3:1.0
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    restart: unless-stopped

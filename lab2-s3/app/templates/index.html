@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Бакеты · S3 Gallery{% endblock %}
+{% block content %}
+<section class="head">
+    <div>
+        <h1>Бакеты</h1>
+        <p class="muted">Бакет — контейнер для объектов в S3-хранилище. Внутри бакета данные хранятся по ключам.</p>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Создать бакет</h2>
+    <form class="row" method="post" action="{{ url_for('web.create_bucket') }}">
+        <input type="text" name="name" required minlength="3" maxlength="63"
+               pattern="[a-z0-9][a-z0-9.\-]{1,61}[a-z0-9]"
+               placeholder="например, my-photos-2026"
+               title="3–63 символа: строчные латинские буквы, цифры, точки и дефисы">
+        <button type="submit">Создать</button>
+    </form>
+    <p class="hint">Имя уникально для всех пользователей хранилища: 3–63 символа, строчные латинские буквы, цифры, точки и дефисы.</p>
+</section>
+
+{% if error %}
+    <div class="flash flash-error">Не удалось получить список бакетов: {{ error }}</div>
+{% endif %}
+
+<section class="panel">
+    <h2>Мои бакеты <span class="count">{{ buckets|length }}</span></h2>
+    {% if buckets %}
+        <ul class="bucket-list">
+            {% for b in buckets %}
+                <li class="bucket">
+                    <a class="bucket-name" href="{{ url_for('web.bucket', bucket=b.name) }}">
+                        <span class="bucket-icon" aria-hidden="true"></span>{{ b.name }}
+                    </a>
+                    <span class="muted">создан {{ b.created|dt }}</span>
+                    <form class="bucket-delete" method="post"
+                          action="{{ url_for('web.delete_bucket', bucket=b.name) }}"
+                          onsubmit='return confirm({{ ("Удалить бакет " ~ b.name ~ "?")|tojson }})'>
+                        <label class="check"><input type="checkbox" name="force"> вместе с содержимым</label>
+                        <button class="danger" type="submit">Удалить</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% elif not error %}
+        <p class="empty">Бакетов пока нет — создайте первый.</p>
+    {% endif %}
+</section>
+{% endblock %}

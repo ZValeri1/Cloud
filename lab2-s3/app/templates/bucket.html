@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ listing.bucket }} · S3 Gallery{% endblock %}
+{% block content %}
+<nav class="crumbs">
+    <a href="{{ url_for('web.index') }}">Бакеты</a>
+    <span>/</span>
+    <a href="{{ url_for('web.bucket', bucket=listing.bucket) }}">{{ listing.bucket }}</a>
+    {% for name, path in crumbs %}
+        <span>/</span>
+        <a href="{{ url_for('web.bucket', bucket=listing.bucket, prefix=path) }}">{{ name }}</a>
+    {% endfor %}
+</nav>
+
+<section class="tools">
+    <form class="panel tool" method="post" enctype="multipart/form-data"
+          action="{{ url_for('web.upload', bucket=listing.bucket) }}">
+        <h2>Загрузить файлы</h2>
+        <input type="hidden" name="prefix" value="{{ listing.prefix }}">
+        <input type="file" name="files" multiple required>
+        <input type="text" name="caption" maxlength="300" placeholder="Подпись (необязательно)">
+        <button type="submit">Загрузить</button>
+        <p class="hint">До {{ max_upload_mb }} МБ. Подпись сохраняется в метаданных объекта.</p>
+    </form>
+
+    <form class="panel tool" method="post" action="{{ url_for('web.put_text', bucket=listing.bucket) }}">
+        <h2>Запись «ключ → значение»</h2>
+        <input type="hidden" name="prefix" value="{{ listing.prefix }}">
+        <input type="text" name="key" required placeholder="Ключ, например notes/todo.txt">
+        <textarea name="value" rows="3" placeholder="Значение (текст)"></textarea>
+        <button type="submit">Сохранить</button>
+    </form>
+
+    <form class="panel tool" method="post" action="{{ url_for('web.create_folder', bucket=listing.bucket) }}">
+        <h2>Новая папка</h2>
+        <input type="hidden" name="prefix" value="{{ listing.prefix }}">
+        <input type="text" name="name" required pattern="[^\/]+" placeholder="Имя папки">
+        <button type="submit">Создать</button>
+        <p class="hint">В S3 нет настоящих папок: это общий префикс ключей, например <code>photos/</code>.</p>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>
+        {{ listing.prefix or 'Содержимое бакета' }}
+        <span class="count">{{ listing.folders|length + listing.objects|length }}{% if listing.next_token %}+{% endif %}</span>
+    </h2>
+
+    {% if listing.folders or listing.objects %}
+        <div class="grid">
+            {% for f in listing.folders %}
+                <a class="tile tile-folder" href="{{ url_for('web.bucket', bucket=listing.bucket, prefix=f.prefix) }}">
+                    <span class="thumb folder-thumb" aria-hidden="true"></span>
+                    <span class="tile-name">{{ f.name }}/</span>
+                </a>
+            {% endfor %}
+            {% for o in listing.objects %}
+                <div class="tile">
+                    <a href="{{ url_for('web.object_page', bucket=listing.bucket, key=o.key) }}">
+                        {% if o.is_image %}
+                            <img class="thumb" loading="lazy" alt="{{ o.name }}"
+                                 src="{{ url_for('web.object_raw', bucket=listing.bucket, key=o.key) }}">
+                        {% else %}
+                            <span class="thumb file-thumb">{{ (o.name.rsplit('.', 1)[1] if '.' in o.name else 'file')|upper|truncate(5, true, '') }}</span>
+                        {% endif %}
+                        <span class="tile-name" title="{{ o.key }}">{{ o.name }}</span>
+                    </a>
+                    <span class="tile-meta">{{ o.size|filesize }} · {{ o.modified|dt }}</span>
+                    <form method="post" action="{{ url_for('web.delete_object', bucket=listing.bucket) }}"
+                          onsubmit='return confirm({{ ("Удалить " ~ o.name ~ "?")|tojson }})'>
+                        <input type="hidden" name="key" value="{{ o.key }}">
+                        <button class="tile-delete" type="submit" title="Удалить">×</button>
+                    </form>
+                </div>
+            {% endfor %}
+        </div>
+        {% if listing.next_token %}
+            <a class="more" href="{{ url_for('web.bucket', bucket=listing.bucket, prefix=listing.prefix or None, token=listing.next_token) }}">Следующая страница →</a>
+        {% endif %}
+    {% else %}
+        <p class="empty">Здесь пока пусто — загрузите файлы или добавьте запись.</p>
+    {% endif %}
+
+    {% if listing.prefix %}
+        <form class="danger-zone" method="post" action="{{ url_for('web.delete_object', bucket=listing.bucket) }}"
+              onsubmit='return confirm({{ ("Удалить папку " ~ listing.prefix ~ " со всем содержимым?")|tojson }})'>
+            <input type="hidden" name="key" value="{{ listing.prefix }}">
+            <button class="danger" type="submit">Удалить папку со всем содержимым</button>
+        </form>
+    {% endif %}
+</section>
+{% endblock %}

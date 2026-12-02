@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lab 1 · Docker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="card">
+    <p class="tag">Лабораторная работа №1 · Docker</p>
+    <h1>Hello, {{ name }}!</h1>
+
+    <form method="get" action="/">
+        <input type="text" name="name" placeholder="Ваше имя" value="{{ '' if name == 'World' else name }}">
+        <button type="submit">Поприветствовать</button>
+    </form>
+
+    <dl class="stats">
+        <div><dt>Посещений</dt><dd>{{ visits }}</dd></div>
+        <div><dt>Контейнер</dt><dd class="mono">{{ hostname }}</dd></div>
+        <div><dt>Хранилище</dt><dd>{{ backend }}</dd></div>
+        <div><dt>Версия</dt><dd>{{ version }}</dd></div>
+    </dl>
+
+    <nav>
+        <a href="/greeting?name={{ name | urlencode }}">/greeting</a>
+        <a href="/api/info">/api/info</a>
+        <a href="/health">/health</a>
+    </nav>
+</main>
+</body>
+</html>

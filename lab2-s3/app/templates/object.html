@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ obj.name }} · S3 Gallery{% endblock %}
+{% block content %}
+<nav class="crumbs">
+    <a href="{{ url_for('web.index') }}">Бакеты</a>
+    <span>/</span>
+    <a href="{{ url_for('web.bucket', bucket=bucket) }}">{{ bucket }}</a>
+    {% for name, path in crumbs %}
+        <span>/</span>
+        <a href="{{ url_for('web.bucket', bucket=bucket, prefix=path) }}">{{ name }}</a>
+    {% endfor %}
+    <span>/</span>
+    <strong>{{ obj.name }}</strong>
+</nav>
+
+<section class="object">
+    <div class="panel preview">
+        {% if obj.is_image %}
+            <img src="{{ url_for('web.object_raw', bucket=bucket, key=obj.key) }}" alt="{{ obj.name }}">
+        {% elif obj.is_text %}
+            <pre class="text-preview">{{ text }}</pre>
+            {% if truncated %}<p class="hint">Показаны первые 100 КБ.</p>{% endif %}
+        {% elif obj.content_type.startswith('video/') %}
+            <video controls src="{{ url_for('web.object_raw', bucket=bucket, key=obj.key) }}"></video>
+        {% elif obj.content_type.startswith('audio/') %}
+            <audio controls src="{{ url_for('web.object_raw', bucket=bucket, key=obj.key) }}"></audio>
+        {% else %}
+            <p class="empty">Предпросмотр для типа <code>{{ obj.content_type }}</code> недоступен — скачайте файл.</p>
+        {% endif %}
+        {% if obj.caption %}<p class="caption">{{ obj.caption }}</p>{% endif %}
+    </div>
+
+    <div class="panel info">
+        <h2>{{ obj.name }}</h2>
+        <dl>
+            <dt>Ключ</dt><dd><code>{{ obj.key }}</code></dd>
+            <dt>Бакет</dt><dd>{{ bucket }}</dd>
+            <dt>Размер</dt><dd>{{ obj.size|filesize }} ({{ obj.size }} байт)</dd>
+            <dt>Тип</dt><dd>{{ obj.content_type }}</dd>
+            <dt>Изменён</dt><dd>{{ obj.modified|dt }}</dd>
+            <dt>ETag</dt><dd><code>{{ obj.etag }}</code></dd>
+            {% for k, v in obj.metadata.items() %}
+                <dt>x-amz-meta-{{ k }}</dt><dd>{{ v }}</dd>
+            {% endfor %}
+        </dl>
+
+        <div class="actions">
+            <a class="button" href="{{ url_for('web.object_raw', bucket=bucket, key=obj.key, download=1) }}">Скачать</a>
+            <a class="button secondary" target="_blank" href="{{ url_for('web.object_raw', bucket=bucket, key=obj.key) }}">Открыть</a>
+            <form method="post" action="{{ url_for('web.delete_object', bucket=bucket) }}"
+                  onsubmit='return confirm({{ ("Удалить " ~ obj.name ~ "?")|tojson }})'>
+                <input type="hidden" name="key" value="{{ obj.key }}">
+                <button class="danger" type="submit">Удалить</button>
+            </form>
+        </div>
+
+        <label class="presigned">
+            Временная ссылка напрямую в хранилище (presigned URL, действует 1 час):
+            <input type="text" readonly value="{{ presigned }}" onclick="this.select()">
+        </label>
+    </div>
+</section>
+{% endblock %}

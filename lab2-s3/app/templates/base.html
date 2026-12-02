@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}S3 Gallery{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="{{ url_for('web.index') }}">
+        <span class="logo">S3</span>
+        <span>Gallery</span>
+    </a>
+    <span class="endpoint" title="Подключение к хранилищу">{{ s3_endpoint }} · {{ s3_region }}</span>
+</header>
+
+<main class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    {% if not keys_configured %}
+        <div class="flash flash-error">
+            Не заданы ключи доступа. Скопируйте <code>.env.example</code> в <code>.env</code>
+            и укажите <code>S3_ACCESS_KEY_ID</code> и <code>S3_SECRET_ACCESS_KEY</code>.
+        </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">Лабораторная работа №2 · Веб-приложение с протоколом S3</footer>
+</body>
+</html>
