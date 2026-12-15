@@ -2,7 +2,7 @@
 
 Дисциплина: «Разработка с использованием облачных платформ».
 
-**S3 Gallery** — веб-приложение для работы с бакетами и объектами по протоколу S3. Его можно подключить к облачному хранилищу или проверить локально с SeaweedFS.
+**S3 Gallery** — веб-приложение для работы с бакетами и объектами по протоколу S3. Облачный режим настроен для Yandex Object Storage. Для локальной проверки используется SeaweedFS.
 
 ## 1. Локальный запуск с Docker
 
@@ -51,7 +51,7 @@
 - **Python 3.12 + Flask** — веб-приложение, страницы на шаблонах Jinja2 (HTML + CSS, без JS-фреймворков).
 - **boto3** — официальный AWS SDK для Python. Работает с любым S3-совместимым хранилищем:
   достаточно указать `endpoint_url` провайдера (аналог Java SDK из задания).
-- **VK Cloud Object Storage** — облачное S3-хранилище (подойдёт и Yandex Object Storage, Selectel, MinIO).
+- **Yandex Object Storage** — облачное S3-хранилище для бакетов и файлов.
 - **gunicorn + Docker** — запуск в контейнере (по аналогии с лабораторной №1).
 
 ## Структура проекта
@@ -79,36 +79,26 @@ lab2-s3/
 
 ## 2. Создание ресурса в облаке
 
-### VK Cloud
-
-1. Зарегистрироваться на https://cloud.vk.com и войти в личный кабинет (для работы сервисов
-   может потребоваться пополнить баланс или активировать приветственный бонус).
-2. Открыть раздел **Объектное хранилище** (Object Storage).
-3. Создать **аккаунт доступа** (раздел «Аккаунты» → «Добавить аккаунт»). После создания будут показаны
-   **Access Key ID** и **Secret Key** — сохраните Secret Key сразу, повторно он не показывается.
-4. (Необязательно) Создать первый бакет в консоли — бакеты также создаются из приложения.
-
-Параметры подключения VK Cloud (Москва):
-
-| Параметр | Значение |
-|---|---|
-| Endpoint | `https://hb.ru-msk.vkcloud-storage.ru` |
-| Регион | `ru-msk` |
-
-Для Казахстана: `https://hb.kz-ast.vkcloud-storage.ru`, регион `kz-ast`.
-### Yandex Cloud
-
-Создайте сервисный аккаунт в отдельном учебном каталоге, назначьте ему роль `storage.admin` в этом каталоге и выпустите статический ключ доступа. Для подключения укажите `https://storage.yandexcloud.net` и регион `ru-central1`. Приложение может создать первый приватный бакет после подключения. [Настройка boto3](https://yandex.cloud/ru/docs/storage/tools/boto) · [Создание бакета](https://yandex.cloud/ru/docs/storage/operations/buckets/create)
+1. Войдите в консоль Yandex Cloud, выберите учебный каталог и создайте в нём сервисный аккаунт, например `lab2-s3`. [Консоль](https://console.yandex.cloud/) · [Создание сервисного аккаунта](https://yandex.cloud/ru/docs/iam/operations/sa/create)
+2. Назначьте этому аккаунту роль `storage.editor` **на каталог**. Она даёт приложению права создавать, просматривать и удалять приватные бакеты и их объекты. [Роли Object Storage](https://yandex.cloud/ru/docs/storage/security/)
+3. На странице сервисного аккаунта выберите **Создать новый ключ → Создать статический ключ доступа** и сохраните идентификатор и секретный ключ. Первый приватный бакет можно создать через приложение после подключения. [Создание статического ключа](https://yandex.cloud/ru/docs/iam/operations/authentication/manage-access-keys)
 
 ## 3. Настройка и запуск с облачным S3
 
-Скопировать `.env.example` в `.env` и вписать ключи:
+Из папки `lab2-s3` откройте файл настроек. Если `.env` уже существует, команда сохранит его.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+```
+
+Укажите параметры Yandex Object Storage и замените заглушки на статические ключи сервисного аккаунта. Если в `.env` указан адрес другого провайдера, замените также адрес и регион.
 
 ```
-S3_ENDPOINT_URL=https://hb.ru-msk.vkcloud-storage.ru
-S3_REGION=ru-msk
-S3_ACCESS_KEY_ID=<Access Key ID>
-S3_SECRET_ACCESS_KEY=<Secret Key>
+S3_ENDPOINT_URL=https://storage.yandexcloud.net
+S3_REGION=ru-central1
+S3_ACCESS_KEY_ID=<идентификатор статического ключа>
+S3_SECRET_ACCESS_KEY=<секретный ключ>
 S3_ADDRESSING_STYLE=path
 S3_BUCKET_LOCATION=
 MAX_UPLOAD_MB=50
@@ -124,7 +114,7 @@ SECRET_KEY=<любая случайная строка>
 | `S3_REGION` | регион (участвует в подписи запросов AWS Signature V4) |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | ключи доступа |
 | `S3_ADDRESSING_STYLE` | `path` — `endpoint/bucket/key`, `virtual` — `bucket.endpoint/key` |
-| `S3_BUCKET_LOCATION` | необязательный `LocationConstraint` при создании бакетов. Для VK Cloud и Yandex Cloud оставьте пустым. Для AWS вне `us-east-1` укажите регион бакета |
+| `S3_BUCKET_LOCATION` | необязательный `LocationConstraint` при создании бакетов. Для Yandex Object Storage оставьте пустым |
 | `S3_PUBLIC_ENDPOINT_URL` | адрес, который видит браузер при открытии временной ссылки. По умолчанию используется `S3_ENDPOINT_URL` |
 | `MAX_UPLOAD_MB` | максимальный размер загружаемого файла |
 | `SECRET_KEY` | ключ Flask для подписи cookie (всплывающие сообщения) |
@@ -141,14 +131,18 @@ pytest                    # тесты, облако не нужно
 
 ### В Docker
 
+Если на порту 8000 работает локальный стенд, остановите его первой командой. Для облачного режима запустите основной файл Compose.
+
 ```powershell
-docker compose up -d --build     # http://localhost:8000
-docker compose ps
-Invoke-RestMethod http://localhost:8000/api/buckets
+docker compose -p lab2-s3-local -f docker-compose.yaml -f compose.local.yaml stop
+docker compose up -d --build --wait
+curl.exe -fsS http://localhost:8000/api/buckets
 ```
 
 Ключи передаются в контейнер из `.env` через `env_file` в `docker-compose.yaml`.
-Успешный `GET /api/buckets` проверяет доступ к S3. `GET /health` проверяет только процесс Flask. Если локальный стенд ещё запущен, остановите его перед использованием того же порта для облачного режима.
+Успешный `GET /api/buckets` проверяет доступ к S3. Пустой массив `[]` означает, что сервисному аккаунту пока не видны бакеты. Откройте [S3 Gallery](http://localhost:8000/), создайте приватный бакет с уникальным именем и загрузите файл. Проверьте появление бакета и файла в разделе **Object Storage** консоли Yandex Cloud. Бакеты локального стенда остаются в SeaweedFS.
+
+Для повторного запуска в Docker Desktop откройте **Containers** и нажмите **▶** у проекта `lab2-s3`. После изменения `.env` пересоздайте контейнер из папки проекта командой `docker compose up -d --force-recreate --wait`, чтобы он получил новые настройки.
 
 ## 4. Последовательность проверки для сдачи
 

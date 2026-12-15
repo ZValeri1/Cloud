@@ -11,9 +11,9 @@ def create_app(config: dict | None = None, storage: S3Storage | None = None) -> 
     app.config.update(
         SECRET_KEY=os.getenv("SECRET_KEY", "dev-only-secret"),
         MAX_UPLOAD_MB=int(os.getenv("MAX_UPLOAD_MB", "50")),
-        S3_ENDPOINT_URL=os.getenv("S3_ENDPOINT_URL", "https://hb.ru-msk.vkcloud-storage.ru"),
+        S3_ENDPOINT_URL=os.getenv("S3_ENDPOINT_URL", "https://storage.yandexcloud.net"),
         S3_PUBLIC_ENDPOINT_URL=os.getenv("S3_PUBLIC_ENDPOINT_URL", ""),
-        S3_REGION=os.getenv("S3_REGION", "ru-msk"),
+        S3_REGION=os.getenv("S3_REGION", "ru-central1"),
         S3_BUCKET_LOCATION=os.getenv("S3_BUCKET_LOCATION", ""),
         S3_ACCESS_KEY_ID=os.getenv("S3_ACCESS_KEY_ID", ""),
         S3_SECRET_ACCESS_KEY=os.getenv("S3_SECRET_ACCESS_KEY", ""),
