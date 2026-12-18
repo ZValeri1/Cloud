@@ -1,0 +1,4 @@
+# Скопируйте в terraform.tfvars и впишите ключи из VK Cloud
+# (Объектное хранилище -> Аккаунты). terraform.tfvars в git не попадает.
+access_key = "ВАШ_ACCESS_KEY"
+secret_key = "ВАШ_SECRET_KEY"

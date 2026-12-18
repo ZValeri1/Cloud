@@ -3,3 +3,4 @@
 - Лабораторная №1. [Запуск веб-приложения в Docker](lab1-docker/README.md) — Flask-сервис со счётчиком, Dockerfile, Docker Compose и скрипты запуска.
 - Лабораторная №2. [Веб-приложение с использованием S3](lab2-s3/README.md) — управление бакетами и объектами, локальный запуск с SeaweedFS и подключение к облачному S3.
 - Лабораторная №4. [Запуск приложения в Kubernetes](lab4-kubernetes/README.md) — развёртывание Flask-сервиса в двух репликах, манифесты и команды для Minikube и Yandex Cloud.
+- Лабораторная №5. [Инфраструктура как код с Terraform](lab5-terraform/README.md) — создание бакета VK Cloud Object Storage и загрузка двух объектов.
