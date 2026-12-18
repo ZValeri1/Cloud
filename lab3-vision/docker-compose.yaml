@@ -1,0 +1,6 @@
+name: lab3-vision
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:${APP_PORT:-8003}:8000"

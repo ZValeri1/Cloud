@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Распознавание объектов</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script defer src="{{ url_for('static', filename='vision.js') }}"></script>
+</head>
+<body>
+    <main>
+        <h1>Распознавание объектов</h1>
+        <div class="workspace">
+            <section aria-label="Изображение">
+                <form id="upload" enctype="multipart/form-data">
+                    <div class="drop" id="drop">
+                        <label class="choose">
+                            <span>Выбрать файл</span>
+                            <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp">
+                        </label>
+                        <span class="hint">Или перетащите файл сюда</span>
+                        <span class="hint">JPEG, PNG или WebP · до 8 МБ</span>
+                    </div>
+                </form>
+
+                <div class="frame" id="frame" hidden>
+                    <div class="picture">
+                        <img id="preview" alt="Изображение для распознавания">
+                        <div id="boxes" class="boxes" aria-hidden="true"></div>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button class="secondary" id="sample" type="button"
+                        data-url="{{ url_for('static', filename='astronaut.png') }}">Попробовать пример</button>
+                    <button class="secondary" type="button" id="replace" hidden>Заменить файл</button>
+                    <span id="file-info" class="hint file-info" hidden></span>
+                </div>
+            </section>
+
+            <section class="results" aria-labelledby="results-title" aria-busy="false">
+                <div class="results-heading">
+                    <h2 id="results-title">Найденные объекты</h2>
+                    <span class="count hint" id="count" hidden></span>
+                </div>
+                <p class="status hint" id="status" aria-live="polite">Здесь появятся названия объектов и оценки уверенности модели.</p>
+                <ol id="results" class="object-list"></ol>
+                <p class="hint model">SSD MobileNet V1 · порог {{ threshold }}%</p>
+            </section>
+        </div>
+    </main>
+</body>
+</html>
